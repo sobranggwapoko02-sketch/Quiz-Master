@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Quiz Master</title>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: Arial, sans-serif;
+      color: #003366;
+      text-align: center;
+    }
+
+    body {
+      background: linear-gradient(-45deg, #0b3d91, #1f8fff, #003366, #bfe8ff);
+      background-size: 400% 400%;
+      animation: gradientMove 12s ease infinite;
+    }
+
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    h1 {
+      padding: 20px;
+      color: white;
+      font-size: 40px;
+      margin: 0;
+      letter-spacing: 1px;
+    }
+
+    .quiz-box {
+      background: white;
+      width: min(820px, 92%);
+      margin: 40px auto;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      text-align: left;
+    }
+
+    #meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+      margin-bottom: 15px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #timer {
+      background: #e6f2ff;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid #cce6ff;
+      min-width: 90px;
+      text-align: center;
+    }
+
+    .question {
+      font-size: 22px;
+      margin-bottom: 15px;
+    }
+
+    .option {
+      display: block;
+      margin: 10px 0;
+      padding: 12px;
+      width: 100%;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      background: #e6f2ff;
+      transition: 0.2s;
+      text-align: left;
+    }
+
+    .option:hover {
+      background: #cce6ff;
+      transform: translateY(-2px);
+    }
+
+    .option:disabled {
+      cursor: not-allowed;
+      opacity: 0.95;
+    }
+
+    .correct {
+      background: #2fb344 !important;
+      color: white;
+    }
+
+    .wrong {
+      background: #f03e3e !important;
+      color: white;
+    }
+
+    #nextBtn {
+      display: none;
+      margin-top: 15px;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      background: #0b3d91;
+      color: white;
+      cursor: pointer;
+      width: 100%;
+      font-size: 16px;
+      transition: 0.2s;
+    }
+
+    #nextBtn:hover {
+      background: #003366;
+      transform: translateY(-1px);
+    }
+
+    .resultWrap {
+      text-align: center;
+    }
+
+    .tryBtn {
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      background: #1f8fff;
+      color: white;
+      cursor: pointer;
+      width: min(320px, 100%);
+      margin-top: 10px;
+      font-size: 16px;
+      transition: 0.2s;
+    }
+
+    .tryBtn:hover {
+      background: #0b3d91;
+      transform: translateY(-1px);
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <h1>Quiz Master</h1>
+
+  <div class="quiz-box" id="quizBox">
+    <div id="meta">
+      <div id="questionNumber">Question 1 of 10</div>
+      <div id="timer">30s</div>
+    </div>
+
+    <div class="question" id="question"></div>
+    <div id="options"></div>
+
+    <button id="nextBtn" onclick="nextQuestion()">Next Question</button>
+  </div>
+
+  <!-- AUDIO FILES -->
+  <audio id="correctSound" src="correct.mp3" preload="auto"></audio>
+  <audio id="wrongSound" src="perfect-fart.mp3" preload="auto"></audio>
+  <audio id="finishSound" src="finish.mp3" preload="auto"></audio>
+
+<script>
+/* ===========================
+   60 QUESTIONS (mixed levels)
+   =========================== */
+const QUESTION_BANK = [
+  {q:"What does CPU stand for?", a:["Central Processing Unit","Computer Personal Unit","Central Program Utility","Control Processing Unit"], correct:0},
+  {q:"Binary number system base?", a:["2","8","10","16"], correct:0},
+  {q:"HTML is mainly used for?", a:["Web Structure","Database","Networking","AI"], correct:0},
+  {q:"CSS is used for?", a:["Styling Web Pages","Database Queries","Hardware Control","Cyber Attacks"], correct:0},
+  {q:"RAM stands for?", a:["Random Access Memory","Read Access Memory","Real Active Memory","Run Access Memory"], correct:0},
+  {q:"Which is an output device?", a:["Monitor","Keyboard","Mouse","Scanner"], correct:0},
+  {q:"1 byte equals?", a:["8 bits","4 bits","16 bits","2 bits"], correct:0},
+  {q:"Which protocol is used for web pages?", a:["HTTP","FTP","SMTP","SNMP"], correct:0},
+  {q:"What is the purpose of an OS?", a:["Manage hardware and software resources","Only run games","Only store files","Only connect internet"], correct:0},
+  {q:"Which is NOT an operating system?", a:["Windows","Linux","Oracle","macOS"], correct:2},
+
+  {q:"Queue follows which rule?", a:["FIFO","LIFO","Random","Sorted"], correct:0},
+  {q:"Stack follows which rule?", a:["LIFO","FIFO","Random","Sorted"], correct:0},
+  {q:"SQL is used for?", a:["Database Management","Image Editing","Web Styling","Hardware Repair"], correct:0},
+  {q:"Which SQL command retrieves data?", a:["SELECT","DELETE","DROP","UPDATE"], correct:0},
+  {q:"Primary key is used to?", a:["Uniquely identify a record","Duplicate records","Delete a table","Store images"], correct:0},
+  {q:"Which is a relational database?", a:["MySQL","MongoDB","Redis","Firebase"], correct:0},
+  {q:"Which is a NoSQL database?", a:["MongoDB","PostgreSQL","MySQL","Oracle"], correct:0},
+  {q:"Normalization in DB aims to reduce?", a:["Redundancy","Security","CPU load","Internet speed"], correct:0},
+  {q:"A foreign key is used to?", a:["Link tables","Store images","Encrypt files","Speed up CPU"], correct:0},
+  {q:"ERD is used to?", a:["Model databases","Design websites only","Fix hardware","Run programs"], correct:0},
+
+  {q:"Python is generally?", a:["Interpreted","Purely compiled","Assembly-level","Machine code"], correct:0},
+  {q:"What is an algorithm?", a:["Step-by-step solution","A hardware component","A file format","A database table"], correct:0},
+  {q:"What is recursion?", a:["A function calling itself","A loop that never ends","A database key","A UI style"], correct:0},
+  {q:"What does IDE stand for?", a:["Integrated Development Environment","Internet Design Engine","Internal Debug Editor","Interactive Device Environment"], correct:0},
+  {q:"Which is an IDE?", a:["VS Code","CPU","RAM","Router"], correct:0},
+  {q:"Encapsulation means?", a:["Hiding data via access control","Deleting data permanently","Copying code","Compressing files"], correct:0},
+  {q:"Inheritance allows?", a:["Reusing code from another class","Deleting classes","Creating viruses","Changing CPU speed"], correct:0},
+  {q:"Polymorphism means?", a:["Many forms","Single form","No form","Binary form"], correct:0},
+  {q:"A bug is?", a:["An error in a program","A hardware device","A database query","A network cable"], correct:0},
+  {q:"Big-O notation describes?", a:["Algorithm efficiency","File size","Monitor resolution","Network speed"], correct:0},
+
+  {q:"OSI model has how many layers?", a:["7","5","4","10"], correct:0},
+  {q:"LAN stands for?", a:["Local Area Network","Large Area Network","Light Access Network","Logical Area Network"], correct:0},
+  {q:"WAN is best described as?", a:["Network over large geographic area","Network inside one room","A storage device","A programming language"], correct:0},
+  {q:"HTTPS is secured using?", a:["TLS/SSL","FTP","SMTP","UDP only"], correct:0},
+  {q:"Firewall is used to?", a:["Block unauthorized access","Increase RAM","Speed up CPU","Fix bugs automatically"], correct:0},
+  {q:"Phishing is?", a:["A social engineering cyber attack","A database query","A programming tool","A backup method"], correct:0},
+  {q:"Malware is?", a:["Malicious software","A safe update","A keyboard shortcut","A web framework"], correct:0},
+  {q:"DNS is used to?", a:["Translate domain names to IPs","Encrypt files","Store passwords","Compress videos"], correct:0},
+  {q:"API stands for?", a:["Application Programming Interface","Advanced Program Internet","Applied Process Integration","Application Protocol Input"], correct:0},
+  {q:"JSON is best described as?", a:["A data interchange format","A CPU type","A database engine","A network cable"], correct:0},
+
+  {q:"Which is a frontend library?", a:["React","Flask","Django","MySQL"], correct:0},
+  {q:"Node.js is mainly used for?", a:["Backend JavaScript runtime","CSS styling","Image editing","Database normalization"], correct:0},
+  {q:"MVC stands for?", a:["Model View Controller","Main Version Control","Memory Visual Core","Model Variable Class"], correct:0},
+  {q:"Agile methodology focuses on?", a:["Iterative development","Rigid planning only","No feedback","Only documentation"], correct:0},
+  {q:"SDLC stands for?", a:["Software Development Life Cycle","System Data Link Chain","Software Debug Logic Code","Server Deployment Layer Config"], correct:0},
+  {q:"Unit testing checks?", a:["Smallest parts of code","Whole network","Only UI colors","Only database backups"], correct:0},
+  {q:"Git is primarily for?", a:["Version control","Web hosting","Database encryption","Text editing"], correct:0},
+  {q:"GitHub is?", a:["A code hosting platform","A programming language","A CPU brand","A database command"], correct:0},
+  {q:"Machine Learning is a subset of?", a:["Artificial Intelligence","Database","Networking","Operating Systems"], correct:0},
+  {q:"NLP stands for?", a:["Natural Language Processing","Network Link Protocol","Node Language Platform","Native Logic Program"], correct:0},
+
+  {q:"Binary search requires the array to be?", a:["Sorted","Random","Very large","Encrypted"], correct:0},
+  {q:"Which data structure uses key-value pairs?", a:["Dictionary/Map","Stack","Queue","Array only"], correct:0},
+  {q:"In SQL, UPDATE is used to?", a:["Modify existing records","Create table","Read records","Delete database"], correct:0},
+  {q:"Responsive design means?", a:["Layout adapts to screen size","Site loads slower","Only works on PC","No CSS needed"], correct:0},
+  {q:"A strong password should include?", a:["Letters, numbers, symbols","Only letters","Only numbers","Birthdate only"], correct:0},
+  {q:"What is DevOps?", a:["Development + Operations practices","A database type","A sorting method","A web style"], correct:0},
+  {q:"What is cloud storage?", a:["Online storage service","CPU cache","RAM type","Router feature"], correct:0},
+  {q:"Which is a cybersecurity goal?", a:["Confidentiality, Integrity, Availability","Faster CPU","More RAM","Bigger monitor"], correct:0},
+  {q:"What is a URL?", a:["Web address","A virus","A database key","A CPU part"], correct:0},
+  {q:"What does GPU mainly handle?", a:["Graphics processing","Database queries","Email sending","DNS resolution"], correct:0}
+];
+
+/* SETTINGS */
+const QUESTIONS_PER_ATTEMPT = 10;
+const SECONDS_PER_QUESTION = 30;
+
+let attemptQuestions = [];
+let currentIndex = 0;
+let score = 0;
+let timer = null;
+let timeLeft = SECONDS_PER_QUESTION;
+let locked = false;
+
+/* ===== Audio helpers ===== */
+function stopAndResetAudio(id){
+  const a = document.getElementById(id);
+  if(!a) return;
+  a.pause();
+  a.currentTime = 0;
+}
+function playAudio(id){
+  const a = document.getElementById(id);
+  if(!a) return;
+  a.currentTime = 0;
+  a.play().catch(()=>{});
+}
+
+/* Fisher-Yates shuffle */
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* Shuffle answers for a question while keeping correct index accurate */
+function shuffleAnswers(qObj){
+  const answers = qObj.a.map((text, idx)=>({ text, idx }));
+  const shuffled = shuffle(answers);
+  const newCorrect = shuffled.findIndex(x => x.idx === qObj.correct);
+  return { q: qObj.q, a: shuffled.map(x=>x.text), correct: newCorrect };
+}
+
+function buildAttempt(){
+  // pick 10 random questions
+  const picked = shuffle(QUESTION_BANK).slice(0, QUESTIONS_PER_ATTEMPT);
+  // shuffle answers for each picked question
+  attemptQuestions = picked.map(shuffleAnswers);
+
+  currentIndex = 0;
+  score = 0;
+}
+
+function startTimer(){
+  stopTimer();
+  timeLeft = SECONDS_PER_QUESTION;
+  updateTimerUI();
+  timer = setInterval(()=>{
+    timeLeft--;
+    updateTimerUI();
+    if(timeLeft <= 0){
+      stopTimer();
+      autoReveal();
+    }
+  }, 1000);
+}
+
+function stopTimer(){
+  if(timer) clearInterval(timer);
+  timer = null;
+}
+
+function updateTimerUI(){
+  const t = document.getElementById("timer");
+  t.textContent = `${timeLeft}s`;
+  t.style.background = timeLeft <= 10 ? "#ffe8cc" : "#e6f2ff";
+  t.style.borderColor = timeLeft <= 10 ? "#ffd8a8" : "#cce6ff";
+}
+
+function renderQuestion(){
+  locked = false;
+  document.getElementById("nextBtn").style.display = "none";
+
+  const q = attemptQuestions[currentIndex];
+  document.getElementById("questionNumber").textContent =
+    `Question ${currentIndex+1} of ${QUESTIONS_PER_ATTEMPT}`;
+  document.getElementById("question").textContent = q.q;
+
+  const optionsDiv = document.getElementById("options");
+  optionsDiv.innerHTML = "";
+
+  q.a.forEach((opt, idx)=>{
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.textContent = opt;
+    btn.onclick = ()=>chooseAnswer(btn, idx);
+    optionsDiv.appendChild(btn);
+  });
+
+  startTimer();
+}
+
+function disableOptions(){
+  document.querySelectorAll(".option").forEach(b=>b.disabled = true);
+}
+
+function chooseAnswer(btn, idx){
+  if(locked) return;
+  locked = true;
+
+  stopTimer();
+  disableOptions();
+
+  const q = attemptQuestions[currentIndex];
+  const correctIdx = q.correct;
+  const optionButtons = document.querySelectorAll(".option");
+
+  if(idx === correctIdx){
+    btn.classList.add("correct");
+    score++;
+    playAudio("correctSound");
+  } else {
+    btn.classList.add("wrong");
+    playAudio("wrongSound");
+  }
+
+  // after 1s, highlight correct answer and enable next
+  setTimeout(()=>{
+    optionButtons[correctIdx].classList.add("correct");
+    document.getElementById("nextBtn").style.display = "block";
+  }, 1000);
+}
+
+function autoReveal(){
+  if(locked) return;
+  locked = true;
+  disableOptions();
+
+  const q = attemptQuestions[currentIndex];
+  const optionButtons = document.querySelectorAll(".option");
+
+  setTimeout(()=>{
+    optionButtons[q.correct].classList.add("correct");
+    document.getElementById("nextBtn").style.display = "block";
+  }, 1000);
+}
+
+function nextQuestion(){
+  currentIndex++;
+  if(currentIndex < QUESTIONS_PER_ATTEMPT){
+    renderQuestion();
+  } else {
+    finishQuiz();
+  }
+}
+
+/* Confetti (simple) */
+const confettiCanvas = document.getElementById("confettiCanvas");
+const cctx = confettiCanvas.getContext("2d");
+let confetti = [];
+let confettiAnim = null;
+
+function resizeConfetti(){
+  confettiCanvas.width = window.innerWidth;
+  confettiCanvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resizeConfetti);
+resizeConfetti();
+
+function burstConfetti(intensity=140){
+  confetti = [];
+  for(let i=0;i<intensity;i++){
+    confetti.push({
+      x: Math.random()*confettiCanvas.width,
+      y: -20 - Math.random()*confettiCanvas.height*0.2,
+      r: 3 + Math.random()*5,
+      vy: 2 + Math.random()*4,
+      vx: -1.5 + Math.random()*3,
+      a: Math.random()*Math.PI*2,
+      va: -0.1 + Math.random()*0.2,
+      life: 180 + Math.random()*120
+    });
+  }
+  if(confettiAnim) cancelAnimationFrame(confettiAnim);
+  animateConfetti();
+}
+
+function animateConfetti(){
+  cctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+  const palette = ["#ffffff","#bfe8ff","#1f8fff","#0b3d91","#f03e3e"];
+
+  confetti.forEach(p=>{
+    p.x += p.vx;
+    p.y += p.vy;
+    p.a += p.va;
+    p.life -= 1;
+
+    cctx.save();
+    cctx.translate(p.x, p.y);
+    cctx.rotate(p.a);
+    cctx.fillStyle = palette[(Math.random()*palette.length)|0];
+    cctx.fillRect(-p.r, -p.r, p.r*2, p.r*2);
+    cctx.restore();
+  });
+
+  confetti = confetti.filter(p=>p.life > 0 && p.y < confettiCanvas.height + 50);
+
+  if(confetti.length > 0){
+    confettiAnim = requestAnimationFrame(animateConfetti);
+  } else {
+    cctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+  }
+}
+
+function finishQuiz(){
+  stopTimer();
+
+  const percent = Math.round((score / QUESTIONS_PER_ATTEMPT) * 100);
+  const passed = percent >= 70;
+
+  // play finish music
+  playAudio("finishSound");
+
+  if(percent >= 90) burstConfetti(220);
+  else if(percent >= 70) burstConfetti(160);
+  else burstConfetti(90);
+
+  const box = document.getElementById("quizBox");
+  box.innerHTML = `
+    <div class="resultWrap">
+      <h2>Quiz Finished!</h2>
+      <p><strong>Your Score:</strong> ${score} / ${QUESTIONS_PER_ATTEMPT} (${percent}%)</p>
+      <p style="color:${passed ? '#2fb344' : '#f03e3e'}; font-weight:bold;">
+        ${passed ? "Great job! You passed." : "Keep practicing! Try again."}
+      </p>
+      <button class="tryBtn" onclick="restartQuiz()">Try Again (New Questions)</button>
+    </div>
+  `;
+}
+
+function restartQuiz(){
+  // STOP finish music when restarting
+  stopAndResetAudio("finishSound");
+
+  buildAttempt();
+
+  const box = document.getElementById("quizBox");
+  box.innerHTML = `
+    <div id="meta">
+      <div id="questionNumber">Question 1 of ${QUESTIONS_PER_ATTEMPT}</div>
+      <div id="timer">${SECONDS_PER_QUESTION}s</div>
+    </div>
+    <div class="question" id="question"></div>
+    <div id="options"></div>
+    <button id="nextBtn" onclick="nextQuestion()">Next Question</button>
+  `;
+
+  renderQuestion();
+}
+
+/* START */
+buildAttempt();
+renderQuestion();
+</script>
+
+</body>
+</html>

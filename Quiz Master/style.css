@@ -1,0 +1,80 @@
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #0b1f3a, #1e3a8a);
+    color: white;
+}
+
+header {
+    background: #0b1f3a;
+    padding: 20px;
+    text-align: center;
+    border-bottom: 4px solid #c1121f;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 24px;
+}
+
+header p {
+    margin: 5px 0 0;
+    color: #facc15;
+}
+
+.container {
+    max-width: 700px;
+    margin: 40px auto;
+    background: rgba(255,255,255,0.08);
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.4);
+}
+
+button {
+    padding: 12px;
+    width: 100%;
+    border: none;
+    border-radius: 6px;
+    background: #c1121f;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+button:hover {
+    background: #9b0e17;
+}
+
+.quiz-info {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 15px;
+    font-weight: bold;
+}
+
+#timer {
+    color: #facc15;
+}
+
+#answers button {
+    background: #1e3a8a;
+    margin-top: 8px;
+}
+
+#answers button:hover {
+    background: #2563eb;
+}
+
+.hide {
+    display: none;
+}
+
+footer {
+    text-align: center;
+    padding: 15px;
+    background: #0b1f3a;
+    margin-top: 50px;
+    font-size: 14px;
+}
